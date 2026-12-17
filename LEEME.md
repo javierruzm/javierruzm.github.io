@@ -40,8 +40,14 @@ Sin kiosko: en Ajustes del tablet → Pantalla, pon el tiempo de apagado al máx
 
 ## Uso
 
-- **Toque corto**: muestra canción y artista por 6 segundos.
+- **Toque corto**: muestra los controles por 7 segundos (otro toque los oculta):
+  - Arriba: pestañas para cambiar de vista (**Carátula**, **Álbum**, **A continuación**). La vista elegida queda guardada.
+  - Abajo: canción, artista, barra de progreso y botones anterior / reproducir-pausa / siguiente.
+- **Vista Álbum**: carátula y lista de canciones del álbum, con la actual destacada. Tocar una canción la reproduce.
+- **Vista A continuación**: lo que suena y la cola de Spotify.
 - **Mantener presionado ~1 segundo**: menú (pantalla completa, cerrar sesión, cambiar Client ID).
+- Los controles requieren Spotify Premium. Si sale "No hay un dispositivo activo", abre Spotify en algún equipo y reproduce algo.
+- Al actualizar desde la versión anterior, la página pide conectar la cuenta una vez más (se agregó el permiso para controlar la reproducción). No hay que cambiar nada en el dashboard de Spotify.
 - En pausa, la carátula se atenúa; si sigue en pausa 2 minutos, pasa al reloj.
 - Si no hay nada sonando (Spotify cerrado o sin dispositivo activo), muestra un reloj grande con la fecha. Vuelve a la carátula apenas empieza a sonar algo.
 - Los tiempos se cambian al inicio del script en index.html: `NONE_TO_CLOCK_MS` y `PAUSE_TO_CLOCK_MS`.
