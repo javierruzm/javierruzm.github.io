@@ -22,8 +22,13 @@
   .cover.on { opacity:1; }
   #stage.paused .cover.on { opacity:.4; }
   #stage.paused .bg.on { opacity:.5; }
-  #empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    color:#555; font-size:clamp(16px,2.5vw,28px); letter-spacing:.05em; }
+  #clock { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center;
+    opacity:0; transition:opacity 1.5s ease, transform 2s ease; pointer-events:none; white-space:nowrap; }
+  #clock .h { font-size:clamp(80px,24vw,360px); font-weight:200; line-height:1; color:#e6e6e6;
+    font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  #clock .d { font-size:clamp(18px,3.6vw,52px); font-weight:300; color:#8a8a8a; margin-top:.4em; }
+  #stage.clockmode #clock { opacity:1; }
+  #stage.clockmode .cover.on, #stage.clockmode .bg.on, #stage.clockmode #info { opacity:0; }
   #info { position:absolute; left:0; right:0; bottom:0; padding:28px 32px 36px;
     background:linear-gradient(transparent, rgba(0,0,0,.85)); opacity:0; transition:opacity .5s; pointer-events:none; }
   #info.on { opacity:1; }
@@ -50,7 +55,7 @@
 <div id="stage">
   <div class="bg" id="b0"></div><div class="bg" id="b1"></div>
   <img class="cover" id="c0" alt=""><img class="cover" id="c1" alt="">
-  <div id="empty">Nada reproduciéndose</div>
+  <div id="clock"><div class="h" id="ct"></div><div class="d" id="cd"></div></div>
   <div id="info"><div class="t" id="it"></div><div class="a" id="ia"></div></div>
   <div id="status"></div>
 </div>
@@ -80,6 +85,8 @@
 <script>
 const SCOPES = 'user-read-currently-playing user-read-playback-state';
 const POLL_MS = 4000;
+const NONE_TO_CLOCK_MS = 8000;      // sin nada sonando: reloj tras 8 s (evita parpadeo entre canciones)
+const PAUSE_TO_CLOCK_MS = 120000;   // en pausa: carátula atenuada 2 min y luego reloj
 const LS = { cid: 'cs_client_id', tok: 'cs_tokens', ver: 'cs_verifier' };
 const redirectUri = location.origin + location.pathname.replace(/index\.html$/, '');
 const $ = id => document.getElementById(id);
@@ -138,7 +145,7 @@ async function poll() {
     if (!document.hidden) {
       let r = await fetchNow(false);
       if (r.status === 401) r = await fetchNow(true);
-      if (r.status === 204) setIdle(true);
+      if (r.status === 204) setState('none');
       else if (r.status === 429) next = (Number(r.headers.get('Retry-After')) || 30) * 1000;
       else if (r.ok) render(await r.json());
       else next = 15000;
@@ -156,12 +163,16 @@ const covers = [$('c0'), $('c1')], bgs = [$('b0'), $('b1')];
 
 function render(d) {
   const it = d && d.item;
-  if (!it) { setIdle(true); return; }
+  if (!it) {
+    // Durante un anuncio Spotify no entrega item: se mantiene la última carátula.
+    setState(d && d.currently_playing_type === 'ad' && d.is_playing ? 'playing' : 'none');
+    return;
+  }
   const imgs = (it.album && it.album.images) || it.images || [];
   const url = imgs[0] && imgs[0].url;
   $('it').textContent = it.name || '';
   $('ia').textContent = it.artists ? it.artists.map(a => a.name).join(', ') : ((it.show && it.show.name) || '');
-  setIdle(!d.is_playing);
+  setState(d.is_playing ? 'playing' : 'paused');
   if (url && url !== currentUrl) swapCover(url);
 }
 
@@ -175,15 +186,44 @@ function swapCover(url) {
     bgs[n].style.backgroundImage = 'url("' + url + '")';
     covers[n].classList.add('on'); bgs[n].classList.add('on');
     covers[front].classList.remove('on'); bgs[front].classList.remove('on');
-    front = n; hasCover = true; $('empty').hidden = true;
+    front = n; hasCover = true; updateView();
   };
   pre.src = url;
 }
 
-function setIdle(idle) {
-  $('stage').classList.toggle('paused', idle);
-  $('empty').hidden = hasCover || !idle;
+/* ---------- Estado: playing / paused / none ---------- */
+let state = 'none', stateSince = Date.now();
+function setState(s) {
+  if (s !== state) { state = s; stateSince = Date.now(); }
+  updateView();
 }
+function updateView() {
+  const t = Date.now() - stateSince;
+  const clock = (state === 'none' && (t >= NONE_TO_CLOCK_MS || !hasCover)) ||
+                (state === 'paused' && t >= PAUSE_TO_CLOCK_MS);
+  $('stage').classList.toggle('paused', state !== 'playing');
+  $('stage').classList.toggle('clockmode', clock);
+}
+
+/* ---------- Reloj ---------- */
+const fmtTime = new Intl.DateTimeFormat('es-CL', { hour:'2-digit', minute:'2-digit', hour12:false });
+const fmtDate = new Intl.DateTimeFormat('es-CL', { weekday:'long', day:'numeric', month:'long' });
+let lastMin = -1;
+function tick() {
+  const now = new Date();
+  $('ct').textContent = fmtTime.format(now);
+  const ds = fmtDate.format(now);
+  $('cd').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+  if (now.getMinutes() !== lastMin) {
+    // Desplaza levemente el reloj cada minuto para no marcar la pantalla.
+    lastMin = now.getMinutes();
+    const dx = Math.round((Math.random() - .5) * 60), dy = Math.round((Math.random() - .5) * 40);
+    $('clock').style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  }
+  updateView();
+}
+tick();
+setInterval(tick, 1000);
 function setStatus(s) { $('status').textContent = s; }
 
 /* ---------- Pantalla encendida ---------- */
@@ -207,7 +247,7 @@ $('stage').addEventListener('pointerup', () => {
   clearTimeout(pressTimer);
   if (longPressed) return;
   keepAwake();
-  if (!$('it').textContent) return;
+  if (!$('it').textContent || $('stage').classList.contains('clockmode')) return;
   $('info').classList.add('on');
   clearTimeout(infoTimer);
   infoTimer = setTimeout(() => $('info').classList.remove('on'), 6000);

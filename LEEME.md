@@ -42,5 +42,7 @@ Sin kiosko: en Ajustes del tablet → Pantalla, pon el tiempo de apagado al máx
 
 - **Toque corto**: muestra canción y artista por 6 segundos.
 - **Mantener presionado ~1 segundo**: menú (pantalla completa, cerrar sesión, cambiar Client ID).
-- En pausa, la carátula se atenúa. Si no hay nada sonando, queda la última carátula atenuada.
+- En pausa, la carátula se atenúa; si sigue en pausa 2 minutos, pasa al reloj.
+- Si no hay nada sonando (Spotify cerrado o sin dispositivo activo), muestra un reloj grande con la fecha. Vuelve a la carátula apenas empieza a sonar algo.
+- Los tiempos se cambian al inicio del script en index.html: `NONE_TO_CLOCK_MS` y `PAUSE_TO_CLOCK_MS`.
 - Revisa cada 4 segundos, así que el cambio de carátula llega con ese desfase.
