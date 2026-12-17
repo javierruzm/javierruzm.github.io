@@ -43,6 +43,8 @@ Sin kiosko: en Ajustes del tablet → Pantalla, pon el tiempo de apagado al máx
 - **Toque corto**: muestra los controles por 7 segundos (otro toque los oculta):
   - Arriba: pestañas para cambiar de vista (**Carátula**, **Álbum**, **A continuación**). La vista elegida queda guardada.
   - Abajo: canción, artista, barra de progreso y botones anterior / reproducir-pausa / siguiente.
+  - Bajo los botones: el **dispositivo** donde suena (en verde). Al tocarlo se abre la lista de dispositivos; toca otro para pasar la música ahí. Los que Spotify marca como no controlables aparecen atenuados.
+- Solo aparecen dispositivos con Spotify abierto o activo hace poco. Si falta uno (p. ej. un parlante dormido), abre Spotify en él o despiértalo y toca "Actualizar lista".
 - **Vista Álbum**: carátula y lista de canciones del álbum, con la actual destacada. Tocar una canción la reproduce.
 - **Vista A continuación**: lo que suena y la cola de Spotify.
 - **Mantener presionado ~1 segundo**: menú (pantalla completa, cerrar sesión, cambiar Client ID).
